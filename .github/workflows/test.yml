@@ -30,6 +30,8 @@ jobs:
           brew update
           brew --version
           brew uninstall --ignore-dependencies openssl@1.1 || true
+          # Left by the hosted image build; a clean image does not have it
+          rm -f "$(brew --prefix)/bin/openssl"
           rm -rf "$(brew --cache)"/*openssl@1.1* "$(brew --cache)"/downloads/*openssl@1.1*
 
       - name: Remove the fix for the control run
