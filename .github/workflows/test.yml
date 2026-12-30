@@ -1,0 +1,42 @@
+name: Validate openssl@1.1 attestation fix
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: macos-15 fix=${{ matrix.fix }}
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        fix: [false, true]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lay out helpers as the image build does
+        run: |
+          mkdir -p ~/utils ~/image-generation
+          cp images/macos/scripts/helpers/utils.sh images/macos/scripts/helpers/invoke-tests.sh ~/utils/
+          cp -R images/macos/scripts/helpers images/macos/scripts/tests ~/image-generation/
+          sudo install -m 755 images/macos/scripts/helpers/invoke-tests.sh /usr/local/bin/invoke_tests
+
+      - name: Update Homebrew and remove openssl@1.1
+        run: |
+          brew update
+          brew --version
+          brew uninstall --ignore-dependencies openssl@1.1 || true
+          rm -rf "$(brew --cache)"/*openssl@1.1* "$(brew --cache)"/downloads/*openssl@1.1*
+
+      - name: Remove the fix for the control run
+        if: ${{ !matrix.fix }}
+        run: sed -i '' 's/^HOMEBREW_NO_VERIFY_ATTESTATIONS=1 //' images/macos/scripts/build/install-openssl.sh
+
+      - name: Run install-openssl.sh
+        run: |
+          grep -n 'brew install openssl@1.1' images/macos/scripts/build/install-openssl.sh
+          bash -e -o pipefail images/macos/scripts/build/install-openssl.sh
