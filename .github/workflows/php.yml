@@ -1,0 +1,29 @@
+name: PHP 8.0 install on macOS 15
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/php.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: php@8.0 verify=${{ matrix.verify }}
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        verify: [true, false]
+    steps:
+      - name: Install PHP 8.0
+        run: |
+          if [ "${{ matrix.verify }}" = "false" ]; then export HOMEBREW_NO_VERIFY_ATTESTATIONS=1; fi
+          brew update
+          brew --version
+          brew tap shivammathur/php
+          brew trust shivammathur/php || true
+          brew install shivammathur/php/php@8.0
+          "$(brew --prefix php@8.0)/bin/php" -v
